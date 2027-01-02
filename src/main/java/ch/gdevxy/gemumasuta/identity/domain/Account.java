@@ -20,17 +20,18 @@ public record Account(GmId id, Profile profile, Look look, Language language) {
 	/** Whoever keeps the name the provider knows has not chosen one, and follows when it changes there. */
 	public Account lookingLike(String name, Vignette vignette) {
 		var chosen = profile.name().equals(name) ? null : name;
-		return new Account(id, profile, new Look(chosen, vignette, look.picture()), language);
+		return new Account(id, profile, new Look(chosen, vignette, look.picture(), look.ownPicture()), language);
 	}
 
 	/**
 	 * @param name null while the provider's name will do
 	 * @param vignette null while nobody has chosen one
 	 * @param picture null while the initials are shown
+	 * @param ownPicture the one they brought, whether it is shown or not, null without one
 	 */
-	public record Look(String name, Vignette vignette, Picture picture) {
+	public record Look(String name, Vignette vignette, Picture picture, UUID ownPicture) {
 
-		public static final Look NONE = new Look(null, null, null);
+		public static final Look NONE = new Look(null, null, null, null);
 
 		private static final int LONGEST_NAME = 60;
 
@@ -40,8 +41,10 @@ public record Account(GmId id, Profile profile, Look look, Language language) {
 		}
 	}
 
-	/** The one of a way to sign in. */
+	/** @param provider the way to sign in it is from, or {@link #OWN} */
 	public record Picture(String provider, UUID id) {
+
+		public static final String OWN = "own";
 	}
 
 	/** @param email null when the provider does not share it */

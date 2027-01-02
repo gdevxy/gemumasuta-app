@@ -3,11 +3,8 @@ package ch.gdevxy.gemumasuta.identity.application;
 import ch.gdevxy.gemumasuta.identity.domain.ExternalIdentity;
 import ch.gdevxy.gemumasuta.identity.domain.ProviderPictures;
 import ch.gdevxy.gemumasuta.identity.domain.SignInPictures;
-import ch.gdevxy.gemumasuta.shared.GmId;
-import ch.gdevxy.gemumasuta.shared.NotFoundException;
 import java.net.URI;
 import java.util.Optional;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,9 +33,5 @@ public class PicturesOfWays {
 		} catch (RuntimeException e) {
 			log.warn("The picture from {} could not be brought along", identity.provider(), e);
 		}
-	}
-
-	public byte[] show(GmId gm, UUID id) {
-		return pictures.find(gm, id).orElseThrow(() -> new NotFoundException("Picture"));
 	}
 }

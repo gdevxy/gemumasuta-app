@@ -1,4 +1,4 @@
-export const LAST_CHANGED = 'Last changed on 1 January 2027'
+export const LAST_CHANGED = 'Last changed on 2 January 2027'
 
 const ADDRESS = 'gdevxy@gmail.com'
 

@@ -21,7 +21,7 @@ export async function useFakeApi(page: Page | BrowserContext, options?: FakeServ
     const body = answer.bytes ? Buffer.from(answer.bytes) : answer.body
     await route.fulfill({ status: answer.status, headers: { ...answer.headers, 'Content-Type': answer.contentType }, body }).catch(() => undefined)
   })
-  await page.route('**/api/pictures/*', (route) => {
+  await page.route(/\/api\/(me\/)?pictures\/[^/]+$/, (route) => {
     const picture = server.pictures.get(new URL(route.request().url()).pathname.split('/').at(-1) ?? '')
     return picture ? route.fulfill({ contentType: 'image/jpeg', body: Buffer.from(picture) }) : route.fallback()
   })

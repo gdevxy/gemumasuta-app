@@ -1,7 +1,7 @@
 package ch.gdevxy.gemumasuta.identity.adapter.in.web;
 
 import ch.gdevxy.gemumasuta.identity.application.Farewell;
-import ch.gdevxy.gemumasuta.identity.application.PicturesOfWays;
+import ch.gdevxy.gemumasuta.identity.application.Likeness;
 import ch.gdevxy.gemumasuta.identity.application.SignIn;
 import ch.gdevxy.gemumasuta.identity.domain.Account;
 import ch.gdevxy.gemumasuta.identity.domain.Vignette;
@@ -9,6 +9,8 @@ import ch.gdevxy.gemumasuta.shared.GmId;
 import ch.gdevxy.gemumasuta.shared.Language;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -40,7 +42,7 @@ class IdentityController {
 
 	private final SignIn signIn;
 	private final Farewell farewell;
-	private final PicturesOfWays pictures;
+	private final Likeness likeness;
 	private final SignInProviders providers;
 	private final CookieSerializer cookies;
 	private final Optional<LocalSignInController> localSignIn;
@@ -76,7 +78,17 @@ class IdentityController {
 				.contentType(MediaType.IMAGE_JPEG)
 				.cacheControl(FOR_EVER)
 				.header("X-Content-Type-Options", "nosniff")
-				.body(pictures.show(gm, id));
+				.body(likeness.show(gm, id));
+	}
+
+	@PutMapping(path = "/me/picture", consumes = {MediaType.IMAGE_JPEG_VALUE, MediaType.IMAGE_PNG_VALUE})
+	MeResponse bringPicture(GmId gm, InputStream content) throws IOException {
+		return MeResponse.of(likeness.bring(gm, content.readNBytes(Likeness.LARGEST + 1)));
+	}
+
+	@DeleteMapping("/me/picture")
+	MeResponse removePicture(GmId gm) {
+		return MeResponse.of(likeness.remove(gm));
 	}
 
 	@DeleteMapping("/me")

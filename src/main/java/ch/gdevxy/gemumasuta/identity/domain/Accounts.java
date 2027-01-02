@@ -33,7 +33,7 @@ public interface Accounts {
 	/** Everything but the picture. */
 	void changeLook(GmId id, Account.Look look);
 
-	/** @return false when there is no picture from that provider */
+	/** @param provider can be {@link Account.Picture#OWN}. @return false when there is no picture from there */
 	boolean showPicture(GmId id, String provider);
 
 	void showInitials(GmId id);

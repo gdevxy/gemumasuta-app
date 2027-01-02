@@ -77,6 +77,8 @@ export interface FakeServerOptions {
   answers?: boolean
   /** False for a server from before stories had music. */
   music?: boolean
+  /** False for a server from before game masters brought a picture of themselves. */
+  ownPictures?: boolean
   /** False for a server from before scenes had pictures of their own. */
   scenePictures?: boolean
   /** False for a server from before players had a portrait. */
@@ -234,12 +236,13 @@ export function createFakeServer({
   books,
   answers = true,
   music = true,
+  ownPictures = true,
   scenePictures = true,
   portraitsOfPlayers = true,
   keepsLibrary = true,
   pieceSize,
 }: FakeServerOptions = {}) {
-  let me: Me | null = signedIn ? { id: 'gm-robin', name: 'Robin', email: 'robin@example.org', vignette: null, language: null } : null
+  let me: Me | null = signedIn ? { id: 'gm-robin', name: 'Robin', email: 'robin@example.org', vignette: null, language: null, ...(ownPictures && { ownPicture: null }) } : null
   let ways = signIns === 'unknown' ? [] : copy(signIns)
   let nextId = 1
   let leftToday = 40
@@ -626,6 +629,7 @@ export function createFakeServer({
 
   function pictureFrom(provider: string): Me['picture'] {
     if (!provider) return null
+    if (provider === 'own' && me?.ownPicture) return { provider, id: me.ownPicture }
     const way = ways.find((one) => one.provider === provider)
     if (!way?.picture) throw new Refusal(422, 'This picture is not there any more. Choose another one.')
     return { provider: way.provider, id: way.picture }
@@ -639,6 +643,13 @@ export function createFakeServer({
       if (!me) throw new Refusal(401, 'Signed out')
       return (me = { ...me, name: name.trim() || 'Robin', vignette, language: language ?? me.language, ...(picture != null && { picture: pictureFrom(picture) }) })
     }],
+    ...(ownPictures ? [
+      ['PUT', '/me/picture', (_, picture: Uint8Array<ArrayBuffer>) => {
+        const id = hang(picture)
+        return (me = me && { ...me, ownPicture: id, picture: { provider: 'own', id } })
+      }],
+      ['DELETE', '/me/picture', () => (me = me && { ...me, ownPicture: null, picture: me.picture?.provider === 'own' ? null : me.picture })],
+    ] satisfies Route[] : []),
     ['GET', '/sign-in-options', () => signInOptions],
     ['POST', '/sign-in/local', () => {
       ways = []

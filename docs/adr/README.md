@@ -31,3 +31,4 @@ One decision per file. A changed decision gets a new record that replaces the ol
 - [027 - Damage of two kinds](027-damage-of-two-kinds.md)
 - [028 - Search engines find the front door and nothing else](028-search-engines-find-the-front-door.md)
 - [029 - The picture of a sign-in is copied, and kept in the database](029-the-picture-of-a-sign-in-is-copied.md)
+- [030 - The cut of an own picture is made in the browser](030-the-cut-of-an-own-picture-is-made-in-the-browser.md)

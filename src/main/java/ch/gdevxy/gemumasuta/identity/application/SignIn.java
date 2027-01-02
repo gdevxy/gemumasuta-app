@@ -40,7 +40,7 @@ public class SignIn {
 
 	/**
 	 * @param language null keeps the one there is
-	 * @param picture the provider it is from, empty for the initials, null keeps what is shown
+	 * @param picture the provider it is from or {@link Account.Picture#OWN}, empty for the initials, null keeps what is shown
 	 */
 	@Transactional
 	public Account change(GmId gm, String name, Vignette vignette, Language language, String picture) {

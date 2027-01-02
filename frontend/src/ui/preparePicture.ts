@@ -13,8 +13,8 @@ export const cutFor = (picture: Size, proportions: Size = picture): Cut => {
   return { x: (picture.width - w) / 2, y: (picture.height - h) / 2, w, h }
 }
 
-export const sizeFor = ({ w, h }: Pick<Cut, 'w' | 'h'>): Size => {
-  const scale = Math.min(1, LONGEST_SIDE / Math.max(w, h))
+export const sizeFor = ({ w, h }: Pick<Cut, 'w' | 'h'>, longestSide = LONGEST_SIDE): Size => {
+  const scale = Math.min(1, longestSide / Math.max(w, h))
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) }
 }
 
@@ -40,3 +40,7 @@ export async function preparePicture(file: File, proportions?: Size): Promise<Bl
   const cut = cutFor(picture, proportions)
   return encode({ picture, cut, size: sizeFor(cut) })
 }
+
+/** This part of a picture and nothing else. */
+export const cutOut = async (file: File, cut: Cut, longestSide: number) =>
+  encode({ picture: await createImageBitmap(file), cut, size: sizeFor(cut, longestSide) })

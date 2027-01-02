@@ -8,6 +8,7 @@ import { Section } from '@/app/Section'
 import { LanguageChoice, useUsualLanguage } from '@/language'
 import { Backdrop, type Bearer, classes, Icon, TextField, useToast, Vignette, VignetteArt, VIGNETTES, vignetteOf } from '@/ui'
 import { DeleteAccount } from './DeleteAccount'
+import { OwnPicture } from './OwnPicture'
 import { useOutcome } from './outcome'
 import { WaysToSignIn } from './WaysToSignIn'
 
@@ -47,6 +48,15 @@ const Looks = ({ me, signIns, onChoose }: { me: Me; signIns: ConnectedSignIn[]; 
   <fieldset>
     <legend className="sr-only">Your picture</legend>
     <div className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-x-1.5 gap-y-5">
+      {me.ownPicture !== undefined && (
+        <OwnPicture me={me}>
+          {me.ownPicture && (
+            <Choice of={{ name: me.name, vignette: me.vignette, picture: { id: me.ownPicture } }} chosen={me.picture?.provider === 'own'} onChoose={() => onChoose({ picture: { provider: 'own', id: me.ownPicture ?? '' } })}>
+              Your own
+            </Choice>
+          )}
+        </OwnPicture>
+      )}
       {picturesOf(signIns).map((picture) => (
         <Choice key={picture.provider} of={{ name: me.name, vignette: me.vignette, picture }} chosen={me.picture?.provider === picture.provider} onChoose={() => onChoose({ picture })}>
           From {SIGN_IN_NAMES[picture.provider]}
@@ -100,7 +110,7 @@ const Profile = ({ me }: { me: Me }) => {
         <LanguageChoice chosen={language} onChoose={(chosen) => translate.mutate({ language: chosen }, { onError })} />
       </Section>
       {!signIns.isPending && (
-        <Section id="vignette" title="Picture" line="Your initials in front of a place, or the picture of an account you sign in with. Only you see it.">
+        <Section id="vignette" title="Picture" line="Your initials in front of a place, the picture of an account you sign in with, or one of your own. Only you see it.">
           <Looks me={me} signIns={signIns.data ?? []} onChoose={(look) => redecorate.mutate(look, { onError })} />
         </Section>
       )}

@@ -83,9 +83,12 @@ type Changeable = Pick<Me, 'name' | 'vignette' | 'language' | 'picture'>
 
 const changed = (me: Me, change: Partial<Changeable>): Me => ({ ...me, ...change, name: change.name?.trim() || me.name })
 
-/** What was chosen after the change that is just being answered. They are saved one after the other. */
-const chosenSince = (client: QueryClient) =>
-  client.getMutationCache().findAll({ mutationKey: keys.me, status: 'pending' }).slice(1).map(({ state }) => state.variables as Partial<Changeable>)
+/** The changes that are not saved yet. They are saved one after the other. */
+const chosenDuring = (client: QueryClient) =>
+  client.getMutationCache().findAll({ mutationKey: keys.me, status: 'pending' }).map(({ state }) => state.variables as Partial<Changeable>)
+
+/** What was chosen after the change that is just being answered. */
+const chosenSince = (client: QueryClient) => chosenDuring(client).slice(1)
 
 const pickFrom = (me: Me, change: Partial<Changeable>): Partial<Changeable> =>
   Object.fromEntries(Object.keys(change).map((key) => [key, me[key as keyof Changeable]]))
@@ -110,6 +113,20 @@ export function useChangeMe() {
     onError: (_, __, before) => client.setQueryData<Me | null>(keys.me, (me) => me && chosenSince(client).reduce(changed, { ...me, ...before })),
   })
 }
+
+/** Takes turns with the other changes, and keeps what was chosen in the meantime. */
+function useOwnPictureChange<T>(change: (wish: T) => Promise<Me>) {
+  const client = useQueryClient()
+  return useMutation({
+    scope: { id: 'me' },
+    mutationFn: change,
+    onSuccess: (me) => client.setQueryData<Me | null>(keys.me, (now) => now && chosenDuring(client).reduce(changed, me)),
+  })
+}
+
+export const useBringOwnPicture = () => useOwnPictureChange(async (picture: () => Promise<Blob>) => api.put<Me>('/me/picture', await picture()))
+
+export const useRemoveOwnPicture = () => useOwnPictureChange<undefined>(() => api.delete<Me>('/me/picture'))
 
 /** Answers whether it was deleted just now. Whoever is signed out already cannot tell whether it is still there. */
 export function useDeleteAccount() {

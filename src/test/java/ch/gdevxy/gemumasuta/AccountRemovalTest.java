@@ -21,6 +21,7 @@ import ch.gdevxy.gemumasuta.bookshelf.domain.BookFiles;
 import ch.gdevxy.gemumasuta.identity.PublishedDocuments;
 import ch.gdevxy.gemumasuta.identity.adapter.in.web.AssistantFlow;
 import ch.gdevxy.gemumasuta.identity.application.Farewell;
+import ch.gdevxy.gemumasuta.identity.application.Likeness;
 import ch.gdevxy.gemumasuta.identity.application.SignIn;
 import ch.gdevxy.gemumasuta.identity.application.WaysToSignIn;
 import ch.gdevxy.gemumasuta.identity.domain.Account;
@@ -103,6 +104,8 @@ class AccountRemovalTest {
 	private SignIn signIn;
 	@Autowired
 	private WaysToSignIn ways;
+	@Autowired
+	private Likeness likeness;
 	@Autowired
 	private SignInPictures faces;
 	@Autowired
@@ -276,6 +279,7 @@ class AccountRemovalTest {
 		var another = new ExternalIdentity("another", UUID.randomUUID().toString());
 		assertThat(ways.connect(who, another, new Account.Profile("Nova", null))).isEqualTo(WaysToSignIn.Outcome.CONNECTED);
 		faces.keep(another, picture("jpg"));
+		likeness.bring(who, picture("jpg"));
 		signIn.change(who, "Nova", null, null, "another");
 		var flow = new AssistantFlow(http);
 		flow.renew(AssistantFlow.clientOf(AssistantFlow.CLAUDE), flow.connect(AssistantFlow.CLAUDE, who).refresh());

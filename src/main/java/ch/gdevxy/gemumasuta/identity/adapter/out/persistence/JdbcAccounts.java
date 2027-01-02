@@ -28,8 +28,10 @@ class JdbcAccounts implements Accounts {
 	@Override
 	public Optional<Account> find(GmId id) {
 		return jdbc.sql("""
-				SELECT a.id, a.name, a.email, a.chosen_name, a.vignette, a.language, p.provider AS picture_from, p.id AS picture
+				SELECT a.id, a.name, a.email, a.chosen_name, a.vignette, a.language, o.id AS own_picture,
+					CASE WHEN o.shown THEN 'own' ELSE p.provider END AS picture_from, CASE WHEN o.shown THEN o.id ELSE p.id END AS picture
 				FROM identity.account a LEFT JOIN identity.sign_in_picture p ON p.account_id = a.id AND p.provider = a.picture
+					LEFT JOIN identity.own_picture o ON o.account_id = a.id
 				WHERE a.id = :id
 				""")
 				.param("id", id.value())
@@ -45,9 +47,11 @@ class JdbcAccounts implements Accounts {
 				.query(String.class)
 				.list();
 		return jdbc.sql("""
-				SELECT a.id, a.name, a.email, a.chosen_name, a.vignette, a.language, p.provider AS picture_from, p.id AS picture
+				SELECT a.id, a.name, a.email, a.chosen_name, a.vignette, a.language, o.id AS own_picture,
+					CASE WHEN o.shown THEN 'own' ELSE p.provider END AS picture_from, CASE WHEN o.shown THEN o.id ELSE p.id END AS picture
 				FROM identity.account a JOIN identity.external_identity e ON e.account_id = a.id
 					LEFT JOIN identity.sign_in_picture p ON p.account_id = a.id AND p.provider = a.picture
+					LEFT JOIN identity.own_picture o ON o.account_id = a.id
 				WHERE e.provider = :provider AND e.subject = :subject
 				FOR UPDATE OF a
 				""")
@@ -135,18 +139,39 @@ class JdbcAccounts implements Accounts {
 
 	@Override
 	public boolean showPicture(GmId id, String provider) {
-		return jdbc.sql("""
+		return Account.Picture.OWN.equals(provider) ? showOwnPicture(id, true) : showPictureFrom(id, provider);
+	}
+
+	private boolean showPictureFrom(GmId id, String provider) {
+		boolean isThere = jdbc.sql("""
 				UPDATE identity.account SET picture = :provider
 				WHERE id = :id AND EXISTS (SELECT 1 FROM identity.sign_in_picture WHERE account_id = :id AND provider = :provider)
 				""")
 				.param("id", id.value())
 				.param("provider", provider)
 				.update() == 1;
+		if (isThere) {
+			showOwnPicture(id, false);
+		}
+		return isThere;
 	}
 
 	@Override
 	public void showInitials(GmId id) {
 		jdbc.sql("UPDATE identity.account SET picture = NULL WHERE id = :id").param("id", id.value()).update();
+		showOwnPicture(id, false);
+	}
+
+	/** Forgets the one of a way to sign in, so that the initials are back when their own goes. */
+	private boolean showOwnPicture(GmId id, boolean shown) {
+		boolean isThere = jdbc.sql("UPDATE identity.own_picture SET shown = :shown WHERE account_id = :id")
+				.param("id", id.value())
+				.param("shown", shown)
+				.update() == 1;
+		if (isThere && shown) {
+			jdbc.sql("UPDATE identity.account SET picture = NULL WHERE id = :id").param("id", id.value()).update();
+		}
+		return isThere;
 	}
 
 	@Override
@@ -200,6 +225,6 @@ class JdbcAccounts implements Accounts {
 		var vignette = row.getString("vignette");
 		var picture = row.getObject("picture", UUID.class);
 		return new Account.Look(row.getString("chosen_name"), vignette == null ? null : Vignette.valueOf(vignette),
-				picture == null ? null : new Account.Picture(row.getString("picture_from"), picture));
+				picture == null ? null : new Account.Picture(row.getString("picture_from"), picture), row.getObject("own_picture", UUID.class));
 	}
 }

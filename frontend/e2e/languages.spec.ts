@@ -172,6 +172,8 @@ test('the choice works with the keyboard alone', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Français' })).toBeFocused()
   await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked()
   await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Add your own')).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('radio', { name: 'The tavern' })).toBeFocused()
 })
 
