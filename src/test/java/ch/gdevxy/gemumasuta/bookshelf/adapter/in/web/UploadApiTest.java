@@ -211,6 +211,20 @@ class UploadApiTest {
 	}
 
 	@Test
+	void beginning_again_asks_for_the_same_pieces_of_a_known_book() {
+		var file = large(5);
+		reader.add(gm, file, "Kettles");
+		var begun = reader.begin(stranger, file, "My kettles");
+		List<Integer> wanted = field(begun, "$.wanted");
+
+		for (int attempt = 0; attempt < 12; attempt++) {
+			assertThat(reader.delete(stranger, "/books/uploads/" + field(begun, "$.id"))).hasStatus(HttpStatus.NO_CONTENT);
+			begun = reader.begin(stranger, file, "My kettles");
+			assertThat(UploadApiTest.<List<Integer>>field(begun, "$.wanted")).isEqualTo(wanted);
+		}
+	}
+
+	@Test
 	void when_the_known_file_goes_the_whole_book_is_wanted() {
 		var file = large(5);
 		var book = reader.add(gm, file, "Kettles");

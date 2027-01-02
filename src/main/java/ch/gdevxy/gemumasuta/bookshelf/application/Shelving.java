@@ -16,7 +16,6 @@ import ch.gdevxy.gemumasuta.ruleset.Rulesets;
 import ch.gdevxy.gemumasuta.shared.GmId;
 import ch.gdevxy.gemumasuta.shared.InvalidInputException;
 import ch.gdevxy.gemumasuta.shared.NotFoundException;
-import java.security.SecureRandom;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -39,7 +38,6 @@ class Shelving {
 	private final StoredFiles files;
 	private final Rulesets rulesets;
 	private final ApplicationEventPublisher events;
-	private final SecureRandom random = new SecureRandom();
 
 	Upload begin(GmId gm, BookWords words, Pieces pieces, Fingerprint fingerprint) {
 		rulesets.offered(words.game());
@@ -56,7 +54,7 @@ class Shelving {
 			throw full();
 		}
 		requireRoom(used(gm), pieces);
-		var upload = Upload.begin(gm, words, pieces, fingerprint, files.find(fingerprint, pieces).orElse(null), random);
+		var upload = Upload.begin(gm, words, pieces, fingerprint, files.find(fingerprint, pieces).orElse(null));
 		uploads.add(upload);
 		return upload;
 	}

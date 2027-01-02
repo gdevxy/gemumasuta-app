@@ -22,7 +22,9 @@ Whoever asks again gets the same book, because the book remembers the upload it 
 Whoever asks while it is still being done waits for it, up to 80 seconds, because Cloudflare gives up after 100.
 Finishing is a turn like reading: it is renewed while the process lives and runs out a minute after it died.
 
-**One file is stored once, and a fingerprint opens nothing.** Whoever announces a file that is stored already is asked for three pieces the server picked at random, and each is compared byte for byte.
+**One file is stored once, and a fingerprint opens nothing.** Whoever announces a file that is stored already is asked for three pieces that they cannot foresee, and each is compared byte for byte.
+The pieces follow from the game master and the secret id of the stored file, so giving up and beginning again asks for the same ones.
+Otherwise somebody with a part of the file could begin again until only pieces they have are asked for.
 Only then do they have the book.
 What they say about it, and where they stopped reading, is theirs.
 With its last owner the file, its text and its cover are deleted.

@@ -7,8 +7,8 @@ import ch.gdevxy.gemumasuta.bookshelf.BookKind;
 import ch.gdevxy.gemumasuta.ruleset.GameKeys;
 import ch.gdevxy.gemumasuta.shared.GmId;
 import ch.gdevxy.gemumasuta.shared.InvalidInputException;
-import java.util.Random;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class UploadTest {
@@ -25,6 +25,23 @@ class UploadTest {
 		var upload = upload(30 * PIECE, UUID.randomUUID());
 
 		assertThat(upload.wanted()).hasSize(3).isSorted().allMatch(piece -> piece < 30);
+	}
+
+	@Test
+	void the_same_game_master_proves_a_file_with_the_same_pieces_each_time() {
+		var gm = new GmId(UUID.randomUUID());
+		var known = UUID.randomUUID();
+
+		assertThat(upload(gm, 30 * PIECE, known).wanted()).isEqualTo(upload(gm, 30 * PIECE, known).wanted());
+	}
+
+	@Test
+	void other_game_masters_and_other_files_have_pieces_of_their_own() {
+		var gm = new GmId(UUID.randomUUID());
+		var known = UUID.randomUUID();
+
+		assertThat(Stream.generate(() -> upload(30 * PIECE, known).wanted()).limit(20).distinct()).hasSizeGreaterThan(1);
+		assertThat(Stream.generate(() -> upload(gm, 30 * PIECE, UUID.randomUUID()).wanted()).limit(20).distinct()).hasSizeGreaterThan(1);
 	}
 
 	@Test
@@ -45,7 +62,10 @@ class UploadTest {
 	}
 
 	private static Upload upload(long size, UUID known) {
-		return Upload.begin(new GmId(UUID.randomUUID()), new BookWords(GameKeys.FIFTH_EDITION, "Kettles", BookKind.RULES, null), new Pieces(size),
-				new Fingerprint("a".repeat(64)), known, new Random(7));
+		return upload(new GmId(UUID.randomUUID()), size, known);
+	}
+
+	private static Upload upload(GmId gm, long size, UUID known) {
+		return Upload.begin(gm, new BookWords(GameKeys.FIFTH_EDITION, "Kettles", BookKind.RULES, null), new Pieces(size), new Fingerprint("a".repeat(64)), known);
 	}
 }
