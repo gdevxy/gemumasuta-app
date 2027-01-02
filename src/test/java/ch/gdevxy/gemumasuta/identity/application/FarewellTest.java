@@ -1,7 +1,6 @@
 package ch.gdevxy.gemumasuta.identity.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -30,6 +29,7 @@ import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @IdentityTest
 class FarewellTest {
@@ -57,7 +57,7 @@ class FarewellTest {
 		var other = account();
 		signedIn(sessions, other);
 
-		http.perform(delete("/api/me").with(csrf()).cookie(phone)).andExpect(status().isNoContent()).andExpect(cookie().maxAge("SESSION", 0));
+		http.perform(written(delete("/api/me")).cookie(phone)).andExpect(status().isNoContent()).andExpect(cookie().maxAge("SESSION", 0));
 
 		http.perform(get("/api/me").cookie(phone)).andExpect(status().isUnauthorized());
 		http.perform(get("/api/me").cookie(laptop)).andExpect(status().isUnauthorized());
@@ -99,7 +99,7 @@ class FarewellTest {
 		var session = signInLocally();
 		var before = localGm();
 		jdbc.sql("UPDATE identity.account SET chosen_name = 'Vader' WHERE id = :id").param("id", before.value()).update();
-		http.perform(delete("/api/me").with(csrf()).cookie(session)).andExpect(status().isNoContent());
+		http.perform(written(delete("/api/me")).cookie(session)).andExpect(status().isNoContent());
 
 		http.perform(get("/api/me").cookie(signInLocally())).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Local game master"));
 
@@ -110,9 +110,9 @@ class FarewellTest {
 	void deleting_twice_ends_signed_out() throws Exception {
 		var session = signInLocally();
 
-		http.perform(delete("/api/me").with(csrf()).cookie(session)).andExpect(status().isNoContent());
+		http.perform(written(delete("/api/me")).cookie(session)).andExpect(status().isNoContent());
 
-		http.perform(delete("/api/me").with(csrf()).cookie(session)).andExpect(status().isUnauthorized());
+		http.perform(written(delete("/api/me")).cookie(session)).andExpect(status().isUnauthorized());
 	}
 
 	@Test
@@ -167,8 +167,13 @@ class FarewellTest {
 		sessions.save(session);
 	}
 
+	/** As a browser does it, because what Spring offers for tests changes the application for every test after it. */
+	private static MockHttpServletRequestBuilder written(MockHttpServletRequestBuilder request) {
+		return request.cookie(new Cookie("XSRF-TOKEN", "token")).header("X-XSRF-TOKEN", "token");
+	}
+
 	private Cookie signInLocally() throws Exception {
-		return http.perform(post("/api/sign-in/local").with(csrf())).andExpect(status().isOk()).andReturn().getResponse().getCookie("SESSION");
+		return http.perform(written(post("/api/sign-in/local"))).andExpect(status().isOk()).andReturn().getResponse().getCookie("SESSION");
 	}
 
 	private GmId localGm() {

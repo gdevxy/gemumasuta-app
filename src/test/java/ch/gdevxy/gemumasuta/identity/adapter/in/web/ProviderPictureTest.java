@@ -50,12 +50,13 @@ class ProviderPictureTest {
 	@MockitoBean
 	ProviderPictures pictures;
 
-	private final String subject = UUID.randomUUID().toString();
+	private String subject;
 	private PretendProvider github;
 	private PretendProvider discord;
 
 	@BeforeEach
 	void nova_has_a_picture_at_github() throws IOException {
+		subject = UUID.randomUUID().toString();
 		github = standingInFor("github");
 		discord = standingInFor("discord");
 		github.knows("nova", githubUser(subject, true));

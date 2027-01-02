@@ -147,7 +147,7 @@ class SessionTest {
 
 	@Test
 	void an_account_is_told_apart_by_the_same_id_every_time() throws Exception {
-		var id = jdbc.sql("SELECT id FROM identity.account").query(UUID.class);
+		var id = jdbc.sql("SELECT account_id FROM identity.external_identity WHERE provider = 'local'").query(UUID.class);
 
 		http.perform(get("/api/me").cookie(signInLocally())).andExpect(jsonPath("$.id").value(id.single().toString()));
 		http.perform(get("/api/me").cookie(signInLocally())).andExpect(jsonPath("$.id").value(id.single().toString()));
